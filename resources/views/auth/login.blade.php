@@ -29,6 +29,17 @@
         .login>*:nth-child(4){animation-delay:.52s}
         @keyframes login-content-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
         @keyframes login-mark-enter{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+        body{background:radial-gradient(ellipse at 86% 10%,rgba(57,119,215,.12),transparent 38%),#f2f6ff}
+        .brand-panel{background-image:radial-gradient(circle at 79% 24%,rgba(112,177,255,.24),transparent 31%),linear-gradient(145deg,rgba(13,38,76,.82),rgba(30,90,168,.62)),url("{{ asset('images/mcc-campus-background.jpg') }}")}
+        .brand-panel:after{width:560px;height:560px;border-color:rgba(255,255,255,.2);box-shadow:0 0 0 54px rgba(255,255,255,.045),0 0 0 110px rgba(255,255,255,.025)}
+        .monogram{background:rgba(255,255,255,.11);backdrop-filter:blur(8px);border-color:rgba(255,255,255,.55);box-shadow:0 8px 22px rgba(6,23,48,.15)}
+        .brand-panel h1{letter-spacing:-1.7px}
+        .login{background:#fff;border:1px solid #dce7f7;border-radius:16px;padding:clamp(26px,4vw,42px);box-shadow:0 18px 55px rgba(29,63,112,.1)}
+        .login h2{font-size:27px;letter-spacing:-.8px}
+        .login .muted{margin-bottom:26px}
+        .microsoft{height:52px;background:linear-gradient(120deg,#3479e3,#245fc9);border-radius:8px;box-shadow:0 6px 16px rgba(40,100,215,.19)}
+        .microsoft:hover{background:linear-gradient(120deg,#4288ef,#1d50b4);box-shadow:0 9px 22px rgba(40,100,215,.25)}
+        .note{border-color:#e0e9f5}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition:none!important}}
     </style>
 </head>
