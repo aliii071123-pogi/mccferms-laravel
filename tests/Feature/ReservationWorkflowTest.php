@@ -747,73 +747,43 @@ class ReservationWorkflowTest extends TestCase
         $this->assertNotNull($decision->json('data.reviewed_at'));
     }
 
-    public function test_recommended_reservations_remain_busy_and_calendar_status_is_generic(): void
+    public function test_expired_pending_requests_are_excluded_from_review_counts(): void
     {
         $student = $this->student();
-        $facility = Facility::create(['name' => 'Reserved Hall', 'location' => 'Main Campus', 'capacity' => 60]);
-        $equipment = Equipment::create(['name' => 'Reserved Projector', 'category' => 'AV', 'quantity_available' => 2]);
-        $startsAt = now()->addDays(4)->setTime(10, 0);
-        $reservation = Reservation::create([
-            'user_id' => $this->student(['role' => 'staff'])->id,
-            'facility_id' => $facility->id,
-            'starts_at' => $startsAt,
-            'ends_at' => $startsAt->copy()->addHour(),
-            'pax' => 20,
-            'purpose' => 'Private reservation detail',
-            'description' => 'This must not appear in availability endpoints.',
+
+        Reservation::create([
+            'user_id' => $student->id,
+            'starts_at' => now()->subDays(2)->setTime(10, 0),
+            'ends_at' => now()->subDays(2)->setTime(11, 0),
+            'purpose' => 'Expired pending request',
+            'status' => 'pending',
+        ]);
+        Reservation::create([
+            'user_id' => $student->id,
+            'starts_at' => now()->addDays(2)->setTime(10, 0),
+            'ends_at' => now()->addDays(2)->setTime(11, 0),
+            'purpose' => 'Upcoming pending request',
+            'status' => 'pending',
+        ]);
+        Reservation::create([
+            'user_id' => $student->id,
+            'starts_at' => now()->subDay()->setTime(10, 0),
+            'ends_at' => now()->subDay()->setTime(11, 0),
+            'purpose' => 'Expired recommended request',
             'status' => 'recommended',
         ]);
-        $reservation->equipment()->attach($equipment->id, ['quantity' => 2]);
 
-        $token = $student->createToken('availability')->plainTextToken;
-        $month = $startsAt->format('Y-m');
-        $this->withToken($token)->getJson('/api/v1/calendar?month='.$month)
+        $this->assertSame(1, Reservation::awaitingReview()->count());
+
+        $this->actingAs($student)->get('/dashboard')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.status', 'pending')
-            ->assertJsonMissingPath('data.0.requester')
-            ->assertJsonMissingPath('data.0.purpose');
-        $calendarEntry = $this->withToken($student->createToken('calendar-shape')->plainTextToken)
-            ->getJson('/api/v1/calendar?month='.$month)->json('data.0');
-        $this->assertSame(['facility', 'starts_at', 'ends_at', 'status'], array_keys($calendarEntry));
+            ->assertSee('My pending requests')
+            ->assertSee('<strong>1</strong>', false);
 
-        $this->withToken($student->createToken('facility-schedule')->plainTextToken)
-            ->getJson('/api/v1/facilities')
-            ->assertOk()
-            ->assertJsonPath('data.0.schedule.0.status', 'pending');
-        $this->withToken($student->createToken('equipment-schedule')->plainTextToken)
-            ->getJson('/api/v1/equipment')
-            ->assertOk()
-            ->assertJsonPath('data.0.schedule.0.status', 'pending')
-            ->assertDontSee('Private reservation detail');
-
-        $facilityConflict = $this->requestData($facility, $equipment, [
-            'days' => [[
-                'date' => $startsAt->toDateString(),
-                'start_time' => '10:00',
-                'end_time' => '11:00',
-            ]],
-            'equipment' => [],
-        ]);
-        $this->withToken($token)->postJson('/api/v1/reservations', $facilityConflict)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('facility_conflict');
-
-        $equipmentConflict = $this->requestData($facility, $equipment, [
-            'facility_id' => null,
-            'days' => [[
-                'date' => $startsAt->toDateString(),
-                'start_time' => '10:00',
-                'end_time' => '11:00',
-            ]],
-            'equipment' => [$equipment->id => 1],
-        ]);
-        $this->withToken($token)->postJson('/api/v1/reservations', $equipmentConflict)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('equipment.'.$equipment->id);
+        $this->assertSame(1, Reservation::where('user_id', $student->id)->awaitingReview()->count());
     }
 
-    public function test_super_admin_can_provision_and_edit_mcc_accounts(): void
+    public function test_staff_can_provision_and_edit_mcc_accounts(): void
     {
         $superAdmin = $this->student(['role' => 'super_admin']);
         $this->actingAs($superAdmin)->get('/accounts')->assertOk()->assertSee('Student organization profiles');

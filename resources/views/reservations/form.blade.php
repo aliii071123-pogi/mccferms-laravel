@@ -12,13 +12,13 @@
     <form method="post" action="{{ $reservation->exists ? route('reservations.update', $reservation) : route('reservations.store') }}">
         @csrf @if($reservation->exists) @method('PUT') @endif
         <div class="form-grid">
-            <div class="field full"><label for="facility_id">Facility <span class="muted">(optional if borrowing equipment only)</span></label><select id="facility_id" name="facility_id" class="{{ $errors->has('facility_id') ? 'invalid' : '' }}"><option value="">No facility</option>@foreach($facilities as $facility)<option value="{{ $facility->id }}" @selected(old('facility_id', $reservation->facility_id) == $facility->id)>{{ $facility->name }} · {{ $facility->location }} · {{ $facility->capacity }} pax</option>@endforeach</select><div class="error">@error('facility_id'){{ $message }}@enderror</div></div>
-            <div class="field full"><label>Equipment <span class="muted">(optional if reserving a facility only)</span></label>
+            <div class="field full"><label for="facility_id">Facility</label><select id="facility_id" name="facility_id" class="{{ $errors->has('facility_id') ? 'invalid' : '' }}"><option value="" disabled @selected(! old('facility_id', $reservation->facility_id))>Choose a facility</option>@foreach($facilities as $facility)<option value="{{ $facility->id }}" @selected(old('facility_id', $reservation->facility_id) == $facility->id)>{{ $facility->name }} · {{ $facility->location }} · {{ $facility->capacity }} pax</option>@endforeach</select><div class="error">@error('facility_id'){{ $message }}@enderror</div></div>
+            <div class="field full"><label>Equipment</label>
                 <div class="equipment-options">@foreach($equipment as $item)<div class="equipment-choice"><label for="equipment_{{ $item->id }}">{{ $item->name }}<br><span class="muted">{{ $item->quantity_available }} in inventory</span></label><input id="equipment_{{ $item->id }}" name="equipment[{{ $item->id }}]" type="number" min="0" max="{{ $item->quantity_available }}" value="{{ old('equipment.'.$item->id, $reservation->equipment->firstWhere('id', $item->id)?->pivot->quantity ?? '') }}" class="{{ $errors->has('equipment.'.$item->id) ? 'invalid' : '' }}" placeholder="Qty"><div class="error" style="grid-column:1/-1">@error('equipment.'.$item->id){{ $message }}@enderror</div></div>@endforeach</div>
                 @if($equipment->isEmpty())<div class="muted">No equipment is currently listed.</div>@endif
             </div>
-            <div class="field"><label for="duration_days">Number of event days</label><input id="duration_days" name="duration_days" type="number" min="1" max="7" value="{{ old('duration_days', $dayCount) }}" required><div class="hint">Choose 1 to 7 days. Each day has its own date and time.</div><div class="error">@error('duration_days'){{ $message }}@enderror</div></div>
-            <div class="field full"><div class="hint">Choose the date for the first day, then a date and time range for each following event day.</div><div id="schedule-days" class="schedule-days">
+            <div class="field"><label for="duration_days">Number of event days</label><input id="duration_days" name="duration_days" type="number" min="1" max="7" value="{{ old('duration_days', $dayCount) }}" required><div class="hint">Limit: 1–7 days.</div><div class="error">@error('duration_days'){{ $message }}@enderror</div></div>
+            <div class="field full"><div id="schedule-days" class="schedule-days">
                 @for($index = 0; $index < $dayCount; $index++)
                     @php $day = $initialDays[$index] ?? []; @endphp
                     <section class="schedule-day">
@@ -32,9 +32,9 @@
                     </section>
                 @endfor
             </div><div class="error">@error('days'){{ $message }}@enderror</div></div>
-            <div class="field"><label for="pax">Estimated attendees</label><input id="pax" name="pax" type="number" min="1" value="{{ old('pax', $reservation->pax) }}" class="{{ $errors->has('pax') ? 'invalid' : '' }}" required><div class="error">@error('pax'){{ $message }}@enderror</div></div>
-            <div class="field full"><label for="purpose">Purpose</label><input id="purpose" name="purpose" maxlength="160" value="{{ old('purpose', $reservation->purpose) }}" class="{{ $errors->has('purpose') ? 'invalid' : '' }}" placeholder="e.g. Leadership seminar" required><div class="error">@error('purpose'){{ $message }}@enderror</div></div>
-            <div class="field full"><label for="description">Activity brief description</label><textarea id="description" name="description" maxlength="5000" class="{{ $errors->has('description') ? 'invalid' : '' }}" placeholder="Share the activity details and setup needs." required>{{ old('description', $reservation->description) }}</textarea><div class="error">@error('description'){{ $message }}@enderror</div></div>
+            <div class="field"><label for="pax">Estimated attendees</label><input id="pax" name="pax" type="number" min="1" max="10000" value="{{ old('pax', $reservation->pax) }}" class="{{ $errors->has('pax') ? 'invalid' : '' }}" required><div class="hint">Limit: 1–10,000 attendees.</div><div class="error">@error('pax'){{ $message }}@enderror</div></div>
+            <div class="field full"><label for="purpose">Purpose</label><input id="purpose" name="purpose" maxlength="160" value="{{ old('purpose', $reservation->purpose) }}" class="{{ $errors->has('purpose') ? 'invalid' : '' }}" placeholder="e.g. Leadership seminar" required><div class="hint">Limit: 160 characters.</div><div class="error">@error('purpose'){{ $message }}@enderror</div></div>
+            <div class="field full"><label for="description">Activity brief description</label><textarea id="description" name="description" maxlength="5000" class="{{ $errors->has('description') ? 'invalid' : '' }}" placeholder="Share the activity details and setup needs." required>{{ old('description', $reservation->description) }}</textarea><div class="hint">Limit: 5,000 characters.</div><div class="error">@error('description'){{ $message }}@enderror</div></div>
         </div>
         <div class="actions" style="margin-top:20px"><button type="submit">{{ $reservation->exists ? 'Save changes' : 'Send request' }}</button><a class="button neutral" href="{{ route('reservations.index') }}">Cancel</a></div>
     </form>
@@ -53,7 +53,7 @@
 <script>
     const durationInput = document.getElementById('duration_days');
     const scheduleDays = document.getElementById('schedule-days');
-    const minDate = @json(now()->toDateString());
+    const minDate = <?php echo json_encode(now()->toDateString(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>;
 
     function addScheduleDay(index) {
         const section = document.createElement('section');

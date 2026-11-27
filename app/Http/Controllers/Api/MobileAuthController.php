@@ -47,8 +47,9 @@ class MobileAuthController extends Controller
     {
         abort_unless($request->user()->role === 'student', 403);
         $profile = $request->validate([
-            'organization' => ['required', 'string', 'max:160', Rule::exists('organizations', 'name')],
-            'position' => ['required', 'string', 'max:120'],
+            'name' => ['sometimes', 'required', 'string', 'min:2', 'max:50'],
+            'organization' => ['required', 'string', 'max:100', Rule::exists('organizations', 'name')],
+            'position' => ['required', 'string', 'max:50'],
         ]);
         $request->user()->update($profile);
 

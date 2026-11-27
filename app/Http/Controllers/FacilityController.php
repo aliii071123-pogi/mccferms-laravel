@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Facility;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -17,7 +18,12 @@ class FacilityController extends Controller
             ->orderBy('starts_at')])->orderBy('name')->get();
         $editing = $request->filled('edit') ? Facility::findOrFail($request->query('edit')) : new Facility;
 
-        return view('facilities.index', compact('facilities', 'editing'));
+        $staffMembers = User::where('role', 'staff')
+            ->where('is_suspended', false)
+            ->orderBy('name')
+            ->get(['id', 'name', 'role']);
+
+        return view('facilities.index', compact('facilities', 'editing', 'staffMembers'));
     }
 
     public function apiIndex()
@@ -81,11 +87,18 @@ class FacilityController extends Controller
     private function validated(Request $request, ?Facility $facility = null): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:120', Rule::unique('facilities')->ignore($facility)],
-            'location' => ['required', 'string', 'max:160'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'capacity' => ['required', 'integer', 'between:1,10000'],
-            'staff_in_charge' => ['required', 'string', 'max:160'],
+            'name' => ['required', 'string', 'max:75', Rule::unique('facilities')->ignore($facility)],
+            'location' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string', 'min:1', 'max:1000'],
+            'capacity' => ['required', 'integer', 'between:1,500'],
+            'staff_in_charge' => [
+                'required',
+                'string',
+                'max:160',
+                Rule::exists('users', 'name')->where(fn ($query) => $query
+                    ->where('role', 'staff')
+                    ->where('is_suspended', false)),
+            ],
             'is_available' => ['sometimes', 'boolean'],
         ]) + ['is_available' => $request->boolean('is_available')];
     }

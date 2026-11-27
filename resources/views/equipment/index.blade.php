@@ -2,7 +2,7 @@
 @section('title', 'Equipment')
 @section('content')
 <div class="page-head"><div><div class="eyebrow">Borrowable inventory</div><h1>Equipment</h1><p>Check stock and scheduled borrowing windows before submitting a request.</p></div><a class="button" href="{{ route('reservations.create') }}">＋ New request</a></div>
-<div class="grid-2">
+<div class="grid-2" style="align-items:start">
     <section class="surface"><h2 class="section-title">Equipment availability</h2>
         <div class="equipment-filters">
             <div class="field equipment-search"><label for="equipment-search">Search equipment</label><input id="equipment-search" type="search" placeholder="Search name, notes, or staff…" autocomplete="off"></div>
@@ -18,12 +18,12 @@
     <section class="surface"><h2 class="section-title">{{ $editing->exists ? 'Edit equipment' : 'Add equipment' }}</h2>
         @if($errors->any())<div class="alert errors">Please correct the highlighted fields.</div>@endif
         <form method="post" action="{{ $editing->exists ? route('equipment.update', $editing) : route('equipment.store') }}">@csrf @if($editing->exists) @method('PUT') @endif
-            <div class="form-grid"><div class="field full"><label for="name">Equipment name</label><input id="name" name="name" value="{{ old('name', $editing->name) }}" required maxlength="120"><div class="error">@error('name'){{ $message }}@enderror</div></div>
-            <div class="field"><label for="category">Category (optional)</label><input id="category" name="category" value="{{ old('category', $editing->category) }}" maxlength="80"><div class="error">@error('category'){{ $message }}@enderror</div></div>
-            <div class="field"><label for="staff_in_charge">Staff in charge</label><input id="staff_in_charge" name="staff_in_charge" value="{{ old('staff_in_charge', $editing->staff_in_charge) }}" required maxlength="160"><div class="error">@error('staff_in_charge'){{ $message }}@enderror</div></div>
-            <div class="field"><label for="quantity_available">Quantity in inventory</label><input id="quantity_available" name="quantity_available" type="number" min="0" value="{{ old('quantity_available', $editing->quantity_available) }}" required><div class="error">@error('quantity_available'){{ $message }}@enderror</div></div>
+            <div class="form-grid"><div class="field full"><label for="name">Equipment name</label><input id="name" name="name" value="{{ old('name', $editing->name) }}" required maxlength="75"><div class="hint">Limit: 75 characters.</div><div class="error">@error('name'){{ $message }}@enderror</div></div>
+            <div class="field"><label for="category">Category (optional)</label><input id="category" name="category" value="{{ old('category', $editing->category) }}" maxlength="50"><div class="hint">Limit: 50 characters.</div><div class="error">@error('category'){{ $message }}@enderror</div></div>
+            <div class="field full"><label for="staff_in_charge">Staff in charge</label><select id="staff_in_charge" name="staff_in_charge" required><option value="">Choose staff in charge</option>@foreach($staffMembers as $staffMember)<option value="{{ $staffMember->name }}" @selected(old('staff_in_charge', $editing->staff_in_charge) === $staffMember->name)>{{ $staffMember->name }} — {{ $staffMember->role === 'super_admin' ? 'IT Administrator' : ucfirst($staffMember->role) }}</option>@endforeach</select><div class="error">@error('staff_in_charge'){{ $message }}@enderror</div></div>
+            <div class="field"><label for="quantity_available">Quantity in inventory</label><input id="quantity_available" name="quantity_available" type="number" min="0" max="1000" value="{{ old('quantity_available', $editing->quantity_available) }}" required><div class="hint">Limit: 0–1,000 units.</div><div class="error">@error('quantity_available'){{ $message }}@enderror</div></div>
             <div class="field"><label for="availability">Availability</label><select id="availability" name="is_available"><option value="1" @selected((string) old('is_available', $editing->exists ? (int) $editing->is_available : 1) === '1')>Available</option><option value="0" @selected((string) old('is_available', $editing->exists ? (int) $editing->is_available : 1) === '0')>Unavailable</option></select></div>
-            <div class="field full"><label for="description">Notes</label><textarea id="description" name="description">{{ old('description', $editing->description) }}</textarea></div></div>
+            <div class="field full"><label for="description">Notes</label><textarea id="description" name="description" maxlength="1000">{{ old('description', $editing->description) }}</textarea><div class="hint">Limit: 1–1,000 characters.</div></div></div>
             <div class="actions" style="margin-top:16px"><button type="submit">{{ $editing->exists ? 'Save equipment' : 'Add equipment' }}</button>@if($editing->exists)<a class="button neutral" href="{{ route('equipment.index') }}">Cancel edit</a>@endif</div>
         </form>
     </section>

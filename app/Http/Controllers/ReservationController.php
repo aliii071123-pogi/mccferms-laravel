@@ -19,6 +19,12 @@ class ReservationController extends Controller
     {
         $user = $request->user();
         $history = $request->query('view') === 'history';
+        $status = $request->query('status', 'all');
+        $allowedStatuses = ['all', 'pending', 'recommended', 'approved', 'rejected', 'cancelled'];
+        if (! in_array($status, $allowedStatuses, true)) {
+            $status = 'all';
+        }
+
         $query = Reservation::with([
             'user',
             'facility',
@@ -37,13 +43,17 @@ class ReservationController extends Controller
             fn ($query) => $query->where(fn ($query) => $query->where('ends_at', '>=', now())->whereIn('status', self::BUSY_STATUSES)),
         );
 
+        if ($status !== 'all') {
+            $query->where('status', $status);
+        }
+
         $reservations = $query->orderByDesc('starts_at')->paginate(12)->withQueryString();
 
         if ($request->expectsJson()) {
             return response()->json($reservations);
         }
 
-        return view('reservations.index', compact('reservations', 'history'));
+        return view('reservations.index', compact('reservations', 'history', 'status'));
     }
 
     public function create()
@@ -274,7 +284,7 @@ class ReservationController extends Controller
             'purpose' => ['required', 'string', 'max:160'],
             'description' => ['required', 'string', 'max:5000'],
             'equipment' => ['nullable', 'array'],
-            'equipment.*' => ['nullable', 'integer', 'min:1'],
+            'equipment.*' => ['nullable', 'integer', 'between:1,1000'],
         ]);
 
         $validator->after(function ($validator) use ($request) {

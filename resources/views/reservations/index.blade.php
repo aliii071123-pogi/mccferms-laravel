@@ -3,7 +3,16 @@
 @section('content')
 <div class="page-head"><div><div class="eyebrow">Requests & history</div><h1>{{ auth()->user()->role === 'student' ? 'My reservations' : 'Reservations' }}</h1><p>{{ auth()->user()->role === 'student' ? 'Track decisions and manage your upcoming requests.' : 'Review pending requests and see the reservation record.' }}</p></div>@if(! $history && auth()->user()->role === 'student')<a class="button" href="{{ route('reservations.create') }}">＋ New request</a>@endif</div>
 <section class="surface">
-    <nav class="tabs"><a class="{{ !$history ? 'active' : '' }}" href="{{ route('reservations.index') }}">Upcoming & pending</a><a class="{{ $history ? 'active' : '' }}" href="{{ route('reservations.index', ['view' => 'history']) }}">History</a></nav>
+    <nav class="tabs"><a class="{{ !$history ? 'active' : '' }}" href="{{ route('reservations.index', ['status' => $status]) }}">Upcoming & pending</a><a class="{{ $history ? 'active' : '' }}" href="{{ route('reservations.index', ['view' => 'history', 'status' => $status]) }}">History</a></nav>
+    <nav class="tabs" aria-label="Reservation statuses" style="margin-top:10px">
+        @foreach(['all' => 'All statuses', 'pending' => 'Pending', 'recommended' => 'Recommended', 'approved' => 'Approved', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled'] as $statusValue => $statusLabel)
+            @php
+                $statusView = in_array($statusValue, ['rejected', 'cancelled'], true) ? 'history' : ($history ? 'history' : null);
+                $statusParams = array_filter(['view' => $statusView, 'status' => $statusValue === 'all' ? null : $statusValue]);
+            @endphp
+            <a class="{{ $status === $statusValue ? 'active' : '' }}" href="{{ route('reservations.index', $statusParams) }}">{{ $statusLabel }}</a>
+        @endforeach
+    </nav>
     @if($reservations->isEmpty())<div class="empty"><strong>{{ $history ? 'No past reservations' : 'No upcoming requests' }}</strong>{{ $history ? 'Completed and closed requests will appear here.' : 'Your active requests will appear here once submitted.' }}</div>
     @else<div class="table-wrap"><table><thead><tr>@if(auth()->user()->role !== 'student')<th>Requested by</th>@endif<th>Resource</th><th>Activity</th><th>Schedule</th><th>Status</th><th>Actions</th></tr></thead><tbody>
         @foreach($reservations as $reservation)<tr>

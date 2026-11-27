@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Equipment;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -22,8 +23,12 @@ class EquipmentController extends Controller
             ->orderBy('category')
             ->pluck('category');
         $editing = $request->filled('edit') ? Equipment::findOrFail($request->query('edit')) : new Equipment;
+        $staffMembers = User::where('role', 'staff')
+            ->where('is_suspended', false)
+            ->orderBy('name')
+            ->get(['id', 'name', 'role']);
 
-        return view('equipment.index', compact('equipment', 'categories', 'editing'));
+        return view('equipment.index', compact('equipment', 'categories', 'editing', 'staffMembers'));
     }
 
     public function apiIndex()
@@ -88,11 +93,18 @@ class EquipmentController extends Controller
     private function validated(Request $request, ?Equipment $equipment = null): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:120', Rule::unique('equipment')->ignore($equipment)],
-            'category' => ['nullable', 'string', 'max:80'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'staff_in_charge' => ['required', 'string', 'max:160'],
-            'quantity_available' => ['required', 'integer', 'between:0,100000'],
+            'name' => ['required', 'string', 'max:75', Rule::unique('equipment')->ignore($equipment)],
+            'category' => ['nullable', 'string', 'max:50'],
+            'description' => ['nullable', 'string', 'min:1', 'max:1000'],
+            'staff_in_charge' => [
+                'required',
+                'string',
+                'max:160',
+                Rule::exists('users', 'name')->where(fn ($query) => $query
+                    ->where('role', 'staff')
+                    ->where('is_suspended', false)),
+            ],
+            'quantity_available' => ['required', 'integer', 'between:0,1000'],
             'is_available' => ['sometimes', 'boolean'],
         ]) + ['is_available' => $request->boolean('is_available')];
     }

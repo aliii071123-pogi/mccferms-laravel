@@ -11,6 +11,10 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReservationController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use App\Models\Equipment;
+use App\Models\Facility;
+use App\Models\Reservation;
+use App\Models\User;
 
 Route::get('/', fn () => Auth::check() ? to_route('dashboard') : to_route('login'));
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -19,6 +23,28 @@ Route::get('/auth/microsoft/callback', [AuthController::class, 'microsoftCallbac
 
 Route::middleware(['auth', 'account.active'])->group(function () {
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::get('/live-state', function () {
+        $latest = collect([
+            Facility::max('updated_at'), Equipment::max('updated_at'),
+            Reservation::max('updated_at'), User::max('updated_at'),
+        ])->filter()->max();
+
+        $counts = [
+            'facilities' => Facility::count(),
+            'equipment' => Equipment::count(),
+            'reservations' => Reservation::count(),
+            'users' => User::count(),
+        ];
+
+        $timestamp = $latest ? Illuminate\Support\Carbon::parse($latest)->toISOString() : null;
+
+        return response()->json([
+            'updated_at' => $timestamp,
+            'counts' => $counts,
+            'signature' => hash('sha256', json_encode([$timestamp, $counts], JSON_THROW_ON_ERROR)),
+            'server_time' => now()->toISOString(),
+        ]);
+    })->name('live.state');
 });
 
 Route::middleware(['auth', 'account.active', 'student.profile'])->group(function () {

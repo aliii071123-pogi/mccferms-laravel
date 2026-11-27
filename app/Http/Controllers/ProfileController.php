@@ -20,13 +20,14 @@ class ProfileController extends Controller
     {
         $isOtherOrganization = $request->input('organization') === '__other__';
         $profile = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:50'],
             'organization' => $isOtherOrganization
                 ? ['required', 'in:__other__']
-                : ['required', 'string', 'max:160', Rule::exists('organizations', 'name')],
+                : ['required', 'string', 'max:100', Rule::exists('organizations', 'name')],
             'other_organization' => $isOtherOrganization
-                ? ['required', 'string', 'max:160']
+                ? ['required', 'string', 'max:100']
                 : ['nullable', 'prohibited'],
-            'position' => ['required', 'string', 'max:120'],
+            'position' => ['required', 'string', 'max:50'],
         ]);
 
         if ($isOtherOrganization) {

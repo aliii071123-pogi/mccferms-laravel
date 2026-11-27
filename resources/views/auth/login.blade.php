@@ -42,10 +42,21 @@
         .note{border-color:#e0e9f5}
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition:none!important}}
     </style>
+    <style>
+        /* Full-screen centered login layout */
+        body{display:grid!important;grid-template-columns:1fr!important;min-height:100vh!important;background-color:#173d70!important;background-image:linear-gradient(rgba(14,42,79,.66),rgba(14,42,79,.66)),url("{{ asset('images/mcc-campus-background.jpg') }}")!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important}
+        .brand-panel{display:none!important}
+        .login-wrap{position:relative;z-index:1;min-height:100vh!important;min-height:100svh!important;padding:24px!important;background:transparent!important}
+        .login{width:min(440px,100%)!important;text-align:center!important;background:rgba(255,255,255,.96)!important;border:1px solid rgba(255,255,255,.72)!important;border-radius:18px!important;padding:38px!important;box-shadow:0 24px 70px rgba(5,24,51,.28)!important;backdrop-filter:blur(14px)}
+        .login-mark{width:56px;height:56px;margin:0 auto 18px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#3479e3,#245fc9);color:#fff;font:800 25px Manrope,sans-serif;box-shadow:0 8px 20px rgba(40,100,215,.22)}
+        .login h2{margin:0 auto}.login .muted{margin:8px auto 26px}.microsoft{margin:0 auto}.note{text-align:center!important}
+        @media(max-width:760px){.login-wrap{padding:18px!important}.login{padding:28px 22px!important}}
+    </style>
 </head>
 <body>
     <section class="brand-panel"><div class="monogram">M</div><div><h1>Reserve space for what moves MCC forward.</h1><p>One place to request campus facilities and equipment for your organization or institute council.</p></div><footer>Mabalacat City College · FERMS</footer></section>
     <main class="login-wrap"><div class="login">
+        <div class="login-mark" aria-hidden="true">M</div>
         <h2>Sign in to FERMS</h2><p class="muted">Use your MCC Microsoft account to continue.</p>
         @if($errors->any())<div class="errors" role="alert">{{ $errors->first() }}</div>@endif
         <a class="microsoft" href="{{ route('microsoft.redirect') }}"><span class="ms-mark"><i></i><i></i><i></i><i></i></span>Continue with Microsoft</a>

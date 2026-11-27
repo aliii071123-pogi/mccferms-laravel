@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class Reservation extends Model
@@ -70,5 +71,12 @@ class Reservation extends Model
         return $schedules->isNotEmpty()
             ? $schedules
             : collect([(object) ['starts_at' => $this->starts_at, 'ends_at' => $this->ends_at]]);
+    }
+
+    public function scopeAwaitingReview(Builder $query): Builder
+    {
+        return $query
+            ->whereIn('status', ['pending', 'recommended'])
+            ->where('ends_at', '>=', now());
     }
 }

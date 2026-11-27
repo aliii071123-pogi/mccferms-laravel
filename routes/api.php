@@ -17,6 +17,14 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
         Route::get('/me', [MobileAuthController::class, 'me'])->name('api.me');
         Route::get('/dashboard', [DashboardController::class, 'api'])->name('api.dashboard');
+        Route::get('/staff-options', function () {
+            return response()->json([
+                'data' => \App\Models\User::where('role', 'staff')
+                    ->where('is_suspended', false)
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'email', 'role']),
+            ]);
+        })->name('api.staff.options');
         Route::put('/profile', [MobileAuthController::class, 'updateProfile'])->name('api.profile.update');
         Route::delete('/auth/session', [MobileAuthController::class, 'logout'])->name('api.auth.logout');
         Route::get('/facilities', [FacilityController::class, 'apiIndex'])->name('api.facilities.index');

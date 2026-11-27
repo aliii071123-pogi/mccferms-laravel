@@ -66,7 +66,7 @@ class CalendarController extends Controller
                 'facility' => $reservation->facility->name,
                 'starts_at' => $schedule->starts_at,
                 'ends_at' => $schedule->ends_at,
-                'status' => $reservation->status === 'recommended' ? 'pending' : $reservation->status,
+                'status' => $reservation->status,
             ]))
             ->sortBy('starts_at')
             ->values();

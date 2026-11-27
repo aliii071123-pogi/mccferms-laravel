@@ -4,8 +4,8 @@
 <div class="page-head" data-reveal><div><div class="eyebrow">{{ now()->format('l, F j, Y') }}</div><h1>Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 17 ? 'afternoon' : 'evening') }}, {{ explode(' ', auth()->user()->name)[0] }}</h1><p>Plan your next campus activity with MCC resources.</p></div><a class="button" href="{{ route('reservations.create') }}">＋ New request</a></div>
 <div class="stats">
     <div class="stat accent" data-reveal style="--reveal-delay:80ms"><span>{{ auth()->user()->role === 'student' ? 'My pending requests' : 'Requests to review' }}</span><strong>{{ $pendingCount }}</strong></div>
-    <div class="stat" data-reveal style="--reveal-delay:160ms"><span>Approved upcoming</span><strong>{{ $activeCount }}</strong></div>
-    <div class="stat" data-reveal style="--reveal-delay:240ms"><span>Facilities available</span><strong>{{ $facilities->count() }}</strong></div>
+    <div class="stat accent" data-reveal style="--reveal-delay:160ms"><span>Approved upcoming</span><strong>{{ $activeCount }}</strong></div>
+    <div class="stat accent" data-reveal style="--reveal-delay:240ms"><span>Facilities available</span><strong>{{ $facilities->count() }}</strong></div>
 </div>
 <div class="grid-2" data-reveal-stagger>
     <section class="surface" data-reveal style="--reveal-delay:160ms">

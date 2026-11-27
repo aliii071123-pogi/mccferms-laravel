@@ -61,11 +61,10 @@ class AccountController extends Controller
 
     public function update(Request $request, User $user)
     {
-        abort_unless($user->role !== 'super_admin' && ! $user->is($request->user()), 403);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'ends_with:@mcc.edu.ph', 'max:255', Rule::unique('users')->ignore($user)],
-            'role' => ['required', Rule::in(['student', 'staff', 'admin'])],
+            'role' => ['required', Rule::in(['student', 'staff', 'admin', 'super_admin'])],
             'organization' => [
                 'nullable',
                 'string',
@@ -78,6 +77,17 @@ class AccountController extends Controller
             ],
             'position' => ['nullable', 'string', 'max:120'],
         ]);
+
+        if ($data['role'] === 'super_admin' && $user->role !== 'super_admin') {
+            if (User::where('role', 'super_admin')->count() >= self::MAX_IT_ADMINISTRATORS) {
+                throw ValidationException::withMessages(['role' => 'A maximum of three IT Administrators is allowed.']);
+            }
+        }
+
+        if ($user->is($request->user()) && $data['role'] !== $user->role) {
+            abort(403, 'You cannot change your own role.');
+        }
+
         $user->update($data);
 
         return to_route('accounts.index')->with('success', 'Account access and organization details updated.');
