@@ -72,7 +72,7 @@ class ReservationWorkflowTest extends TestCase
             ->assertSee('data-reveal', false)
             ->assertSee('IntersectionObserver', false)
             ->assertSee('prefers-reduced-motion: reduce');
-        $this->assertStringContainsString('background-color .65s ease', $response->getContent());
+        $this->assertStringContainsString('background-color 380ms cubic-bezier(.22,.61,.36,1)', $response->getContent());
 
         $response = $this->actingAs($student)->post('/reservations', $this->requestData($facility, $equipment));
         $reservation = Reservation::sole();
@@ -209,8 +209,8 @@ class ReservationWorkflowTest extends TestCase
         $visitor = $this->student(['email' => 'calendar.viewer@mcc.edu.ph']);
         $facility = Facility::create(['name' => 'Innovation Hall', 'location' => 'North Wing', 'capacity' => 40]);
         $equipment = Equipment::create(['name' => 'Projector', 'category' => 'AV', 'quantity_available' => 2]);
-        $firstDate = now()->addDays(2);
-        $lastDate = now()->addDays(4);
+        $firstDate = now()->addMonth()->startOfMonth()->addDays(2);
+        $lastDate = $firstDate->copy()->addDays(2);
         $multiDayRequest = $this->requestData($facility, $equipment, [
             'duration_days' => 2,
             'days' => [
@@ -323,6 +323,7 @@ class ReservationWorkflowTest extends TestCase
             ->assertSee('Other (not listed)')
             ->assertSee('other_organization');
         $this->actingAs($student)->put(route('profile.update'), [
+            'name' => $student->name,
             'organization' => '__other__',
             'other_organization' => 'Campus Arts Council',
             'position' => 'President',
@@ -441,27 +442,28 @@ class ReservationWorkflowTest extends TestCase
     public function test_staff_can_manage_inventory_but_cannot_approve_requests(): void
     {
         $staff = $this->student(['role' => 'staff']);
+        $staffName = $staff->name;
 
         $this->actingAs($staff)->post('/facilities', [
             'name' => 'Auditorium', 'location' => 'Main Campus', 'capacity' => 300,
-            'staff_in_charge' => 'Campus Facilities Desk', 'is_available' => 1,
+            'staff_in_charge' => $staffName, 'is_available' => 1,
         ])->assertRedirect('/facilities');
         $facility = Facility::sole();
         $this->assertDatabaseHas('facilities', [
             'id' => $facility->id,
             'name' => 'Auditorium',
-            'staff_in_charge' => 'Campus Facilities Desk',
+            'staff_in_charge' => $staffName,
         ]);
         $this->actingAs($staff)->post('/equipment', [
             'name' => 'Portable Screen',
-            'staff_in_charge' => 'Media Services',
+            'staff_in_charge' => $staffName,
             'quantity_available' => 2,
             'is_available' => 1,
         ])->assertRedirect('/equipment');
         $this->assertDatabaseHas('equipment', [
             'name' => 'Portable Screen',
             'category' => null,
-            'staff_in_charge' => 'Media Services',
+            'staff_in_charge' => $staffName,
         ]);
 
         $reservation = Reservation::create([
@@ -563,8 +565,11 @@ class ReservationWorkflowTest extends TestCase
         $student = $this->student(['organization' => null, 'position' => null]);
         Organization::create(['name' => 'Robotics Club']);
         $this->actingAs($student)->get('/dashboard')->assertRedirect(route('profile.edit'));
-        $this->put(route('profile.update'), ['organization' => 'Robotics Club', 'position' => 'Treasurer'])
-            ->assertRedirect(route('dashboard'));
+        $this->put(route('profile.update'), [
+            'name' => $student->name,
+            'organization' => 'Robotics Club',
+            'position' => 'Treasurer',
+        ])->assertRedirect(route('dashboard'));
         $this->assertDatabaseHas('users', ['id' => $student->id, 'organization' => 'Robotics Club', 'position' => 'Treasurer']);
     }
 
@@ -579,15 +584,20 @@ class ReservationWorkflowTest extends TestCase
         $identity->shouldReceive('getEmail')->once()->andReturn('flutter.student@mcc.edu.ph');
         $identity->shouldReceive('getName')->once()->andReturn('Flutter Student');
         $provider = \Mockery::mock();
-        $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://login.microsoftonline.com/'));
+        $provider->shouldReceive('redirect')->once()->andReturn(
+            redirect('https://login.microsoftonline.com/?state=test-flutter-state')
+        );
+        $provider->shouldReceive('stateless')->once()->andReturnSelf();
         $provider->shouldReceive('user')->once()->andReturn($identity);
         Socialite::shouldReceive('driver')->twice()->with('microsoft')->andReturn($provider);
 
         $this->get('/auth/microsoft?client=web')
-            ->assertRedirect('https://login.microsoftonline.com/')
+            ->assertRedirect('https://login.microsoftonline.com/?state=test-flutter-state')
             ->assertSessionHas('ferms_auth_client', 'flutter_web');
 
-        $response = $this->get(route('microsoft.callback'))->assertRedirect();
+        $response = $this->get(route('microsoft.callback', [
+            'state' => 'test-flutter-state',
+        ]))->assertRedirect();
         $location = $response->headers->get('Location');
         $this->assertSame('https://flutter.example.test', strtok($location, '?'));
 
@@ -611,15 +621,19 @@ class ReservationWorkflowTest extends TestCase
         $identity->shouldReceive('getEmail')->once()->andReturn($admin->email);
         $identity->shouldReceive('getName')->once()->andReturn($admin->name);
         $provider = \Mockery::mock();
-        $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://login.microsoftonline.com/'));
+        $provider->shouldReceive('redirect')->once()->andReturn(
+            redirect('https://login.microsoftonline.com/?state=test-normal-web-state')
+        );
+        $provider->shouldReceive('stateless')->once()->andReturnSelf();
         $provider->shouldReceive('user')->once()->andReturn($identity);
         Socialite::shouldReceive('driver')->twice()->with('microsoft')->andReturn($provider);
 
         $this->get('/auth/microsoft')
-            ->assertRedirect('https://login.microsoftonline.com/')
+            ->assertRedirect('https://login.microsoftonline.com/?state=test-normal-web-state')
             ->assertSessionHas('ferms_auth_client', 'laravel_web');
-        $this->get(route('microsoft.callback'))
-            ->assertRedirect(route('dashboard'));
+        $this->get(route('microsoft.callback', [
+            'state' => 'test-normal-web-state',
+        ]))->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($admin);
     }
 
@@ -634,14 +648,19 @@ class ReservationWorkflowTest extends TestCase
         $identity->shouldReceive('getEmail')->once()->andReturn('mobile.student@mcc.edu.ph');
         $identity->shouldReceive('getName')->once()->andReturn('Mobile Student');
         $provider = \Mockery::mock();
-        $provider->shouldReceive('redirect')->once()->andReturn(redirect('https://login.microsoftonline.com/'));
+        $provider->shouldReceive('redirect')->once()->andReturn(
+            redirect('https://login.microsoftonline.com/?state=test-mobile-state')
+        );
+        $provider->shouldReceive('stateless')->once()->andReturnSelf();
         $provider->shouldReceive('user')->once()->andReturn($identity);
         Socialite::shouldReceive('driver')->twice()->with('microsoft')->andReturn($provider);
 
         $this->get('/auth/microsoft?client=mobile')
-            ->assertRedirect('https://login.microsoftonline.com/')
+            ->assertRedirect('https://login.microsoftonline.com/?state=test-mobile-state')
             ->assertSessionHas('ferms_auth_client', 'mobile');
-        $response = $this->get(route('microsoft.callback'))->assertRedirect();
+        $response = $this->get(route('microsoft.callback', [
+            'state' => 'test-mobile-state',
+        ]))->assertRedirect();
         $location = $response->headers->get('Location');
 
         $this->assertSame('mccferms://auth/callback', strtok($location, '?'));
@@ -756,6 +775,7 @@ class ReservationWorkflowTest extends TestCase
             'starts_at' => now()->subDays(2)->setTime(10, 0),
             'ends_at' => now()->subDays(2)->setTime(11, 0),
             'purpose' => 'Expired pending request',
+            'description' => 'Test description for expired pending request.',
             'status' => 'pending',
         ]);
         Reservation::create([
@@ -763,6 +783,7 @@ class ReservationWorkflowTest extends TestCase
             'starts_at' => now()->addDays(2)->setTime(10, 0),
             'ends_at' => now()->addDays(2)->setTime(11, 0),
             'purpose' => 'Upcoming pending request',
+            'description' => 'Test description for upcoming pending request.',
             'status' => 'pending',
         ]);
         Reservation::create([
@@ -770,6 +791,7 @@ class ReservationWorkflowTest extends TestCase
             'starts_at' => now()->subDay()->setTime(10, 0),
             'ends_at' => now()->subDay()->setTime(11, 0),
             'purpose' => 'Expired recommended request',
+            'description' => 'Test description for expired recommended request.',
             'status' => 'recommended',
         ]);
 
@@ -854,6 +876,7 @@ class ReservationWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Robotics Club');
         $this->actingAs($student)->put(route('profile.update'), [
+            'name' => $student->name,
             'organization' => 'Robotics Club',
             'position' => 'President',
         ])->assertRedirect(route('dashboard'));
